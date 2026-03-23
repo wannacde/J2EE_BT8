@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping Cart</title>
+    <style>
+        body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f6f3ee; color: #2b2118; }
+        .container { width: min(1100px, calc(100% - 32px)); margin: 30px auto; }
+        .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn, input { border-radius: 12px; padding: 10px 14px; border: 1px solid #d2c2a9; }
+        .btn { background: #0f766e; color: white; text-decoration: none; display: inline-block; }
+        .ghost { background: white; color: #2b2118; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 18px; overflow: hidden; }
+        th, td { padding: 16px; border-bottom: 1px solid #eee3d2; text-align: left; }
+        th { background: #fdf6eb; }
+        .summary { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+        .empty { background: white; padding: 24px; border-radius: 18px; }
+        .inline { display: inline-flex; gap: 8px; align-items: center; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top">
+        <h1>Shopping Cart</h1>
+        <div class="inline">
+            <a class="btn ghost" th:href="@{/books}">Continue Shopping</a>
+            <a class="btn" sec:authorize="isAuthenticated()" th:href="@{/orders/checkout}">Checkout</a>
+            <a class="btn" sec:authorize="!isAuthenticated()" th:href="@{/login}">Login to Checkout</a>
+        </div>
+    </div>
+
+    <div class="empty" th:if="${cart.empty}">
+        Your cart is empty.
+    </div>
+
+    <table th:if="${!cart.empty}">
+        <thead>
+        <tr>
+            <th>Book Title</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Subtotal</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item : ${cart.items}">
+            <td th:text="${item.title}">Book</td>
+            <td th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</td>
+            <td>
+                <form class="inline" th:action="@{/cart/update}" method="post">
+                    <input type="hidden" name="bookId" th:value="${item.bookId}">
+                    <input type="number" name="quantity" min="0" th:value="${item.quantity}" style="width: 80px;">
+                    <button class="btn ghost" type="submit">Update</button>
+                </form>
+            </td>
+            <td th:text="${#numbers.formatDecimal(item.subtotal, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</td>
+            <td>
+                <form th:action="@{/cart/remove}" method="post">
+                    <input type="hidden" name="bookId" th:value="${item.bookId}">
+                    <button class="btn ghost" type="submit">Remove</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="summary" th:if="${!cart.empty}">
+        <strong>Total quantity: <span th:text="${cart.totalQuantity}">0</span></strong>
+        <strong>Total amount: <span th:text="${#numbers.formatDecimal(cart.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</span></strong>
+    </div>
+</div>
+</body>
+</html>

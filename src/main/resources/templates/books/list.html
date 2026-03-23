@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookstore</title>
+    <style>
+        :root {
+            --bg: #f4efe6;
+            --surface: #fffaf2;
+            --surface-2: #ffffff;
+            --line: #ddcfb8;
+            --text: #2d2418;
+            --muted: #6e604f;
+            --accent: #0f766e;
+            --accent-2: #b45309;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            background: radial-gradient(circle at top, #fff8eb, #f2e7d5 55%, #eadbc5 100%);
+            color: var(--text);
+        }
+        a { color: inherit; text-decoration: none; }
+        .container { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 22px 0;
+        }
+        .brand { font-size: 28px; font-weight: bold; letter-spacing: 1px; }
+        .actions { display: flex; gap: 12px; align-items: center; }
+        .pill, button, select, input {
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            padding: 10px 14px;
+            font-size: 15px;
+        }
+        button {
+            cursor: pointer;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+        }
+        .ghost {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--line);
+        }
+        .hero {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 28px;
+            align-items: center;
+            padding: 20px 0 12px;
+        }
+        .hero-card, .filter-panel, .book-card, .table-wrap, .notice {
+            background: rgba(255,255,255,0.78);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 18px 50px rgba(71, 49, 16, 0.10);
+            border-radius: 24px;
+        }
+        .hero-card { padding: 32px; }
+        .hero-card h1 { font-size: 46px; margin: 0 0 12px; line-height: 1.04; }
+        .hero-card p { color: var(--muted); font-size: 17px; line-height: 1.7; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-top: 24px;
+        }
+        .stat {
+            background: var(--surface);
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+        }
+        .stat strong { display: block; font-size: 24px; margin-bottom: 6px; }
+        .filter-panel {
+            padding: 20px;
+            margin: 20px 0 28px;
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 1fr auto;
+            gap: 12px;
+        }
+        .book-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .book-card {
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .book-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+        .book-content {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 100%;
+        }
+        .category {
+            color: var(--accent-2);
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .book-title { font-size: 22px; margin: 0; }
+        .muted { color: var(--muted); }
+        .price { font-size: 24px; font-weight: bold; color: var(--accent); }
+        .cart-form {
+            margin-top: auto;
+            display: grid;
+            grid-template-columns: 88px 1fr;
+            gap: 10px;
+        }
+        .notice {
+            padding: 18px 20px;
+            margin-bottom: 18px;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 34px;
+        }
+        .disabled {
+            pointer-events: none;
+            opacity: 0.45;
+        }
+        @media (max-width: 900px) {
+            .hero { grid-template-columns: 1fr; }
+            .filter-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="nav">
+        <a class="brand" th:href="@{/books}">BOOKSTORE</a>
+        <div class="actions">
+            <a class="pill ghost" th:href="@{/cart}">Cart (<span th:text="${cartCount}">0</span>)</a>
+            <span sec:authorize="isAuthenticated()" class="pill">Hello, <strong sec:authentication="name">user</strong></span>
+            <a sec:authorize="!isAuthenticated()" class="pill ghost" th:href="@{/login}">Login</a>
+            <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post">
+                <button type="submit" class="ghost">Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="hero">
+        <div class="hero-card">
+            <h1>Manage books with search, filters, sorting, and checkout.</h1>
+            <p>This catalog supports keyword search, category filter, pagination with 5 books per page, price sorting, and session-based add-to-cart.</p>
+            <div class="stats">
+                <div class="stat">
+                    <strong th:text="${bookPage.totalElements}">0</strong>
+                    <span>Total books</span>
+                </div>
+                <div class="stat">
+                    <strong>5</strong>
+                    <span>Per page</span>
+                </div>
+                <div class="stat">
+                    <strong th:text="${cartCount}">0</strong>
+                    <span>Items in cart</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-card">
+            <h2>Demo account</h2>
+            <p class="muted">Use this account to access checkout and place an order with Spring Security.</p>
+            <p><strong>Username:</strong> user</p>
+            <p><strong>Password:</strong> 123456</p>
+        </div>
+    </div>
+
+    <div th:if="${param.logout}" class="notice">You have been logged out successfully.</div>
+    <div th:if="${param.error}" class="notice">Login failed. Please check your credentials.</div>
+
+    <form class="filter-panel" th:action="@{/books}" method="get">
+        <div class="filter-grid">
+            <input type="text" name="keyword" placeholder="Search books by title..." th:value="${keyword}">
+            <select name="categoryId">
+                <option value="">All categories</option>
+                <option th:each="category : ${categories}"
+                        th:value="${category.id}"
+                        th:text="${category.name}"
+                        th:selected="${selectedCategoryId != null and selectedCategoryId == category.id}"></option>
+            </select>
+            <select name="sort">
+                <option value="asc" th:selected="${sort == 'asc'}">Price: Low to High</option>
+                <option value="desc" th:selected="${sort == 'desc'}">Price: High to Low</option>
+            </select>
+            <button type="submit">Apply</button>
+        </div>
+    </form>
+
+    <div th:if="${#lists.isEmpty(books)}" class="notice">
+        No books found for your search criteria.
+    </div>
+
+    <div class="book-grid" th:if="${!#lists.isEmpty(books)}">
+        <div class="book-card" th:each="book : ${books}">
+            <img th:src="${book.imageUrl}" th:alt="${book.title}">
+            <div class="book-content">
+                <span class="category" th:text="${book.category.name}">Programming</span>
+                <h3 class="book-title" th:text="${book.title}">Book title</h3>
+                <div class="muted" th:text="${book.author}">Author</div>
+                <p class="muted" th:text="${book.description}">Description</p>
+                <div class="price" th:text="${#numbers.formatDecimal(book.price, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</div>
+                <form class="cart-form" th:action="@{/cart/add}" method="post">
+                    <input type="hidden" name="bookId" th:value="${book.id}">
+                    <input type="hidden" name="redirectUrl" th:value="${currentUrl}">
+                    <input type="number" name="quantity" value="1" min="1">
+                    <button type="submit">Add to Cart</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="pagination" th:if="${bookPage.totalPages > 0}">
+        <a class="pill ghost"
+           th:classappend="${bookPage.first} ? ' disabled'"
+           th:href="@{/books(page=${bookPage.number - 1}, keyword=${keyword}, categoryId=${selectedCategoryId}, sort=${sort})}">Previous</a>
+        <span class="pill">Trang <strong th:text="${bookPage.number + 1}">1</strong> / <strong th:text="${bookPage.totalPages}">1</strong></span>
+        <a class="pill ghost"
+           th:classappend="${bookPage.last} ? ' disabled'"
+           th:href="@{/books(page=${bookPage.number + 1}, keyword=${keyword}, categoryId=${selectedCategoryId}, sort=${sort})}">Next</a>
+    </div>
+</div>
+</body>
+</html>
